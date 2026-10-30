@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Computer Tech I Crossword</title>
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--line:#1d2433;--bg:#f4f6fa;--card:#fff;--accent:#2563eb;--hl:#dbeafe;--cur:#93c5fd;--bad:#fecaca;--badtxt:#b91c1c;--good:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{text-align:center;padding:24px 16px 8px}
+h1{margin:0 0 4px;font-size:1.7rem}
+header p{margin:0;color:var(--muted)}
+main{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;padding:16px;max-width:1150px;margin:0 auto}
+.board{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#grid{display:grid;gap:0;border:2px solid var(--line)}
+.cell{position:relative;width:min(40px,7.5vw);height:min(40px,7.5vw);border:1px solid #9aa3b2;background:#fff}
+.cell.block{background:transparent;border-color:transparent}
+.cell .n{position:absolute;top:1px;left:3px;font-size:10px;color:var(--muted);pointer-events:none}
+.cell input{width:100%;height:100%;border:0;background:transparent;text-align:center;font-size:min(20px,4vw);font-weight:700;text-transform:uppercase;color:var(--ink);padding:6px 0 0;caret-color:transparent;outline:none}
+.cell.hl{background:var(--hl)}
+.cell.cur{background:var(--cur)}
+.cell.bad{background:var(--bad)}
+.cell.bad input{color:var(--badtxt)}
+.controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;padding:9px 18px;border-radius:8px;border:0;cursor:pointer;background:var(--accent);color:#fff}
+button.sec{background:#e5e7eb;color:var(--ink)}
+#msg{margin-top:10px;min-height:1.4em;font-weight:600}
+.clues{background:var(--card);padding:16px 20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.08);flex:1;min-width:280px;max-width:440px}
+.clues h2{font-size:1.1rem;margin:8px 0;border-bottom:2px solid var(--line);padding-bottom:4px}
+.clues ol{list-style:none;padding:0;margin:0 0 12px}
+.clues li{padding:6px 8px;border-radius:6px;cursor:pointer;line-height:1.35}
+.clues li b{display:inline-block;min-width:24px}
+.clues li.active{background:var(--hl)}
+.bank{margin-top:14px;max-width:min(440px,90vw)}
+.bank h2{font-size:1.1rem;margin:0 0 8px;border-bottom:2px solid var(--line);padding-bottom:4px}
+#bank{display:flex;flex-wrap:wrap;gap:8px}
+#bank span{padding:5px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;font-weight:600;cursor:pointer;user-select:none}
+#bank span.used{text-decoration:line-through;color:#9aa3b2;background:#eef0f4}
+.bank .note{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+#done{display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);align-items:center;justify-content:center;padding:16px}
+#done .box{background:#fff;border-radius:14px;padding:28px 32px;text-align:center;max-width:420px}
+#done h2{color:var(--good);margin:0 0 8px}
+#code{font-family:ui-monospace,Consolas,monospace;font-size:1.6rem;font-weight:800;letter-spacing:2px;background:#f1f5f9;border:2px dashed #94a3b8;border-radius:8px;padding:12px;margin:14px 0;user-select:all}
+</style>
+</head>
+<body>
+<header>
+<h1>Computer Tech I Crossword</h1>
+<p>Fill in every answer. When the whole puzzle is correct, you'll get a completion code to turn in.</p>
+</header>
+<main>
+<div class="board">
+<div id="grid"></div>
+<div class="controls">
+<button id="check">Check</button>
+<button id="clear" class="sec">Clear all</button>
+</div>
+<div id="msg"></div>
+<div class="bank"><h2>Word Bank</h2><div id="bank"></div>
+<p class="note">Click a word to cross it off.</p></div>
+</div>
+<div class="clues">
+<h2>Across</h2><ol id="across"></ol>
+<h2>Down</h2><ol id="down"></ol>
+<p style="color:var(--muted);font-size:.9rem;margin:0">Tip: click a square twice to switch between Across and Down. Arrow keys move around.</p>
+</div>
+</main>
+<div id="done"><div class="box">
+<h2>Puzzle complete!</h2>
+<div id="askName">
+<p>Type your first and last name to get your personal completion code:</p>
+<input id="sname" placeholder="First Last" style="font:inherit;padding:10px;width:100%;border:2px solid #94a3b8;border-radius:8px;margin-bottom:12px">
+<button id="getCode">Get my code</button>
+</div>
+<div id="showCode" style="display:none">
+<p>Completion code for <b id="forName"></b>:</p>
+<div id="code"></div>
+<p style="color:var(--muted);font-size:.9rem">Turn in your name and this code. It only works with your name.</p>
+<button onclick="document.getElementById('done').style.display='none'">Close</button>
+</div>
+</div></div>
+<script>
+const D={"H": 12, "W": 11, "shape": "000001000001111111111101000101010111100010100100000001011110010000010000100010111111110101000000101111000111110000001010100001110100", "nums": {"0,5": 1, "1,0": 2, "1,1": 3, "1,7": 4, "1,9": 5, "3,0": 6, "5,0": 7, "5,6": 8, "6,10": 9, "7,1": 10, "7,8": 11, "9,0": 12, "9,6": 13, "11,4": 14}, "entries": [{"n": 1, "d": "D", "r": 0, "c": 5, "len": 3, "clue": "Volatile memory: its chips require power to hold their content"}, {"n": 2, "d": "A", "r": 1, "c": 0, "len": 11, "clue": "Digital video connector common on PC monitors and graphics cards (one word)"}, {"n": 3, "d": "D", "r": 1, "c": 1, "len": 9, "clue": "192.168.0.50 is a valid one of these (two words, no space)"}, {"n": 4, "d": "D", "r": 1, "c": 7, "len": 3, "clue": "Tiny network around one person, like a phone and Bluetooth earbuds"}, {"n": 5, "d": "D", "r": 1, "c": 9, "len": 4, "clue": "Connector on the end of a CAT 6 cable (letters + numbers)"}, {"n": 6, "d": "A", "r": 3, "c": 0, "len": 4, "clue": "Twisted-pair cable that most often connects a NIC to the network (letters + number)"}, {"n": 7, "d": "A", "r": 5, "c": 0, "len": 4, "clue": "Cable that carries digital video and audio to a TV or monitor"}, {"n": 8, "d": "D", "r": 5, "c": 6, "len": 3, "clue": "Network covering a large geographic area; the Internet is the biggest one"}, {"n": 9, "d": "D", "r": 6, "c": 10, "len": 5, "clue": "Type of printer that fuses and presses toner onto paper"}, {"n": 10, "d": "A", "r": 7, "c": 1, "len": 8, "clue": "Wired networking standard that uses CAT 6 cable"}, {"n": 11, "d": "D", "r": 7, "c": 8, "len": 5, "clue": "Input method used on a tablet or smartphone screen"}, {"n": 12, "d": "A", "r": 9, "c": 0, "len": 3, "clue": "Universal port used by flash drives, keyboards, and mice"}, {"n": 13, "d": "A", "r": 9, "c": 6, "len": 5, "clue": "Input method you point and click with"}, {"n": 13, "d": "D", "r": 9, "c": 6, "len": 3, "clue": "Network that covers a city or large campus"}, {"n": 14, "d": "A", "r": 11, "c": 4, "len": 3, "clue": "Network covering a small area like a home or school"}], "bank": ["CAT6", "DISPLAYPORT", "ETHERNET", "HDMI", "IP ADDRESS", "LAN", "LASER", "MAN", "MOUSE", "PAN", "RAM", "RJ45", "TOUCH", "USB", "WAN"], "chk": [71, 84, 97, 110, 123, 137, 149, 162, 175, 188, 201, 117, 165, 248, 240, 225, 161, 91, 41, 47, 81, 108, 106, 106, 132, 145, 158, 137, 184, 79, 210, 168, 236, 145, 144, 39, 93, 50, 63, 76, 62, 102, 157, 128, 141, 57, 167, 180, 193, 206, 219, 232, 245, 56, 20, 215, 200, 25, 10, 85, 98, 147, 124, 137, 150, 163, 176, 190, 202, 215, 228, 241, 136, 16, 29, 42, 14, 68, 242, 109, 38, 30, 134, 119, 69, 187, 185, 80, 211, 232, 237, 250, 12, 25, 38, 51, 44, 77, 98, 125, 124, 18, 142, 155, 168, 147, 174, 229, 228, 143, 246, 8, 21, 34, 47, 60, 206, 86, 246, 112, 126, 138, 151, 164, 177, 149, 85, 189, 229, 173, 4, 17]};
+const {H,W}=D;const cells=[];let dir='A',cur=null,solved=false;
+const g=document.getElementById('grid');
+g.style.gridTemplateColumns=`repeat(${W},auto)`;
+const open=(r,c)=>r>=0&&c>=0&&r<H&&c<W&&D.shape[r*W+c]==='1';
+for(let r=0;r<H;r++){cells.push([]);for(let c=0;c<W;c++){
+ const d=document.createElement('div');d.className='cell';
+ if(!open(r,c)){d.classList.add('block');g.appendChild(d);cells[r].push(null);continue}
+ const n=D.nums[r+','+c];if(n){const s=document.createElement('span');s.className='n';s.textContent=n;d.appendChild(s)}
+ const i=document.createElement('input');i.autocomplete='off';i.setAttribute('aria-label',`row ${r+1} column ${c+1}`);
+ i.addEventListener('mousedown',e=>{if(cur&&cur.r===r&&cur.c===c){dir=dir==='A'?'D':'A';e.preventDefault();focus(r,c)}});
+ i.addEventListener('focus',()=>focus(r,c,true));
+ i.addEventListener('keydown',e=>key(e,r,c));
+ i.addEventListener('input',e=>{const typed=((e.data||i.value)+'').replace(/[^a-z0-9]/gi,'').slice(-1).toUpperCase();setCell(r,c,typed)});
+ d.appendChild(i);g.appendChild(d);cells[r].push({d,i});
+}}
+function canDir(r,c,dd){return dd==='A'?(open(r,c-1)||open(r,c+1)):(open(r-1,c)||open(r+1,c))}
+function focus(r,c,fromEvt){
+ if(!canDir(r,c,dir))dir=dir==='A'?'D':'A';
+ cur={r,c};if(!fromEvt)cells[r][c].i.focus();paint();
+}
+function wordCells(r,c,dd){const dr=dd==='D'?1:0,dc=dd==='A'?1:0;let sr=r,sc=c;while(open(sr-dr,sc-dc)){sr-=dr;sc-=dc}
+ const out=[];let rr=sr,cc=sc;while(open(rr,cc)){out.push([rr,cc]);rr+=dr;cc+=dc}return out}
+function paint(){
+ document.querySelectorAll('.cell').forEach(x=>x.classList.remove('hl','cur'));
+ document.querySelectorAll('.clues li').forEach(x=>x.classList.remove('active'));
+ if(!cur)return;const wc=wordCells(cur.r,cur.c,dir);
+ wc.forEach(([r,c])=>cells[r][c].d.classList.add('hl'));cells[cur.r][cur.c].d.classList.add('cur');
+ const [sr,sc]=wc[0];const li=document.getElementById(`clue-${D.nums[sr+','+sc]}-${dir}`);if(li)li.classList.add('active');
+}
+function step(r,c,s){const dr=dir==='D'?s:0,dc=dir==='A'?s:0;if(open(r+dr,c+dc))focus(r+dr,c+dc)}
+function setCell(r,c,ch){const x=cells[r][c];x.i.value=ch;x.d.classList.remove('bad');if(ch)step(r,c,1);test()}
+function key(e,r,c){
+ if(e.key.length===1&&/[a-z0-9]/i.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setCell(r,c,e.key.toUpperCase());return}
+ const m={ArrowUp:[-1,0,'D'],ArrowDown:[1,0,'D'],ArrowLeft:[0,-1,'A'],ArrowRight:[0,1,'A']}[e.key];
+ if(m){e.preventDefault();if(dir!==m[2]&&canDir(r,c,m[2])){dir=m[2];paint();return}
+  let rr=r+m[0],cc=c+m[1];while(rr>=0&&cc>=0&&rr<H&&cc<W&&!open(rr,cc)){rr+=m[0];cc+=m[1]}
+  if(open(rr,cc))focus(rr,cc);return}
+ if(e.key==='Backspace'){e.preventDefault();const i=cells[r][c].i;cells[r][c].d.classList.remove('bad');
+  if(i.value){i.value=''}else{step(r,c,-1);if(cur)cells[cur.r][cur.c].i.value=''}return}
+ if(e.key===' '){e.preventDefault();dir=dir==='A'?'D':'A';focus(r,c)}
+ if(e.key==='Tab'){e.preventDefault();jumpClue(e.shiftKey?-1:1)}
+}
+function jumpClue(s){const L=D.entries;let idx=0;if(cur){const wc=wordCells(cur.r,cur.c,dir)[0];idx=L.findIndex(x=>x.r===wc[0]&&x.c===wc[1]&&x.d===dir)}
+ const n=L[(idx+s+L.length)%L.length];dir=n.d;focus(n.r,n.c)}
+for(const e of D.entries){const li=document.createElement('li');li.id=`clue-${e.n}-${e.d}`;
+ li.innerHTML=`<b>${e.n}</b> ${e.clue} <span style="color:var(--muted)">(${e.len})</span>`;
+ li.onclick=()=>{dir=e.d;focus(e.r,e.c)};document.getElementById(e.d==='A'?'across':'down').appendChild(li)}
+const ok=(ch,k)=>ch&&((ch.charCodeAt(0)*7+k*13)%251)===D.chk[k];
+function check(){let wrong=0,empty=0;
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){const x=cells[r][c];if(!x)continue;const k=r*W+c;
+  if(!x.i.value){empty++;continue}if(!ok(x.i.value,k)){x.d.classList.add('bad');wrong++}}
+ const m=document.getElementById('msg');
+ if(wrong)m.innerHTML=`<span style="color:var(--badtxt)">${wrong} letter${wrong>1?'s are':' is'} wrong (shown in red).</span>`;
+ else if(empty)m.innerHTML=`<span style="color:var(--good)">Everything so far is correct!</span> ${empty} square${empty>1?'s':''} left.`;
+ test()}
+function test(){if(solved)return;let s='';
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){const x=cells[r][c];if(!x){s+='.';continue}if(!ok(x.i.value,r*W+c))return;s+=x.i.value}
+ solved=true;solKey=s;document.getElementById('done').style.display='flex';setTimeout(()=>document.getElementById('sname').focus(),50)}
+let solKey="";
+function fnv(str){let h=0x811c9dc5;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,0x01000193)>>>0}return h}
+function makeCode(name){const n=name.toLowerCase().replace(/[^a-z]/g,'');const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ let h=fnv(solKey+'|'+n),h2=fnv(n+'|'+solKey),out='';for(let i=0;i<6;i++){out+=A[(i<3?h:h2)%32];if(i<3)h=Math.floor(h/32);else h2=Math.floor(h2/32)}
+ return 'CT1-'+out.slice(0,3)+'-'+out.slice(3)}
+function giveCode(){const nm=document.getElementById('sname').value.trim();
+ if(nm.replace(/[^a-z]/gi,'').length<3||!/\s/.test(nm)){alert('Please type your first and last name.');return}
+ const code=makeCode(nm);document.getElementById('forName').textContent=nm;document.getElementById('code').textContent=code;
+ document.getElementById('askName').style.display='none';document.getElementById('showCode').style.display='block';
+ document.getElementById('msg').innerHTML=`<span style="color:var(--good)">Solved! ${nm}: ${code}</span>`}
+document.getElementById('getCode').onclick=giveCode;
+document.getElementById('sname').addEventListener('keydown',e=>{if(e.key==='Enter')giveCode()});
+for(const w of D.bank){const s=document.createElement('span');s.textContent=w;s.onclick=()=>s.classList.toggle('used');document.getElementById('bank').appendChild(s)}
+document.getElementById('check').onclick=check;
+document.getElementById('clear').onclick=()=>{if(!confirm('Clear the whole puzzle?'))return;solved=false;
+ cells.flat().forEach(x=>{if(x){x.i.value='';x.d.classList.remove('bad')}});document.getElementById('msg').textContent=''};
+</script>
+</body>
+</html>
