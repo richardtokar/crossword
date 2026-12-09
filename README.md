@@ -11,7 +11,7 @@ An interactive crossword on hardware and networking vocabulary that gives studen
 - Solve 15 clues (Across and Down) covering connectors and cables (DisplayPort, HDMI, USB, CAT6, RJ45, Ethernet), network types (PAN, LAN, MAN, WAN), IP addresses, RAM, laser printers, and input methods.
 - Type right in the grid. Clicking a clue jumps to its answer, clicking a square twice switches between Across and Down, arrow keys move around, and Tab jumps to the next clue.
 - Use the Word Bank as support, clicking a word to cross it off once it's used.
-- Press **Check** to see how many letters are wrong (shown in red) or how many squares are left.
+- Press **Check** to see how many letters are wrong (shown in red) or how many squares are left. Once the puzzle is solved, **Check** re-opens the completion box.
 - Fill the whole puzzle correctly to get a "Puzzle complete!" box, type a first and last name, and receive a personal completion code in the form `CT1-XXX-XXX`.
 
 ## Learning objectives
